@@ -1,0 +1,563 @@
+import React, { useMemo, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  FlaskConical,
+  ClipboardList,
+  ShieldCheck,
+  CheckCircle2,
+  Download,
+  Microscope,
+} from "lucide-react";
+
+const yearGroups = [
+  "Pre-primary",
+  "Year 1",
+  "Year 2",
+  "Year 3",
+  "Year 4",
+  "Year 5",
+  "Year 6",
+  "Year 7",
+  "Year 8",
+  "Year 9",
+  "Year 10",
+  "Year 11",
+  "Year 12",
+];
+
+const scienceStrands = [
+  "Science Understanding",
+  "Science Inquiry Skills",
+  "Science as a Human Endeavour",
+  "Integrated science lesson",
+];
+
+const practicalTypes = [
+  {
+    name: "Investigation",
+    equipment: ["Safety glasses", "Student worksheet", "Data table", "Relevant practical equipment"],
+    safety: ["Model safe equipment use before the task.", "Establish clear movement and clean-up routines."],
+  },
+  {
+    name: "Model-making",
+    equipment: ["Card", "Scissors", "Glue", "Markers", "Reference diagrams"],
+    safety: ["Monitor scissor use and group movement.", "Provide clear pack-up expectations."],
+  },
+  {
+    name: "Microscope / observation task",
+    equipment: ["Microscopes", "Slides", "Specimens", "Recording sheet"],
+    safety: ["Demonstrate carrying and handling procedures.", "Supervise glass slides and fragile equipment."],
+  },
+  {
+    name: "Fieldwork / outdoor observation",
+    equipment: ["Clipboards", "Pencils", "Observation sheet", "Measuring tools"],
+    safety: ["Define physical boundaries before leaving the room.", "Review outdoor supervision and sun safety."],
+  },
+  {
+    name: "Hands-on stations",
+    equipment: ["Station cards", "Timers", "Manipulatives", "Response sheet"],
+    safety: ["Set rotation expectations before materials are distributed.", "Use timed transitions and designated station roles."],
+  },
+  {
+    name: "Teacher demonstration",
+    equipment: ["Demo materials", "Visualiser or projector", "Question sheet"],
+    safety: ["Students remain in designated viewing areas.", "Risky materials stay teacher-handled only."],
+  },
+];
+
+const assessmentTypes = ["Formative", "Summative"];
+const learningModes = ["Classroom", "Homeschool"];
+
+const behaviourStrategies = {
+  low: [
+    "Begin with a retrieval starter and clear settling routine.",
+    "State success criteria and practical expectations before equipment is issued.",
+    "Use positive narration and circulation during the task.",
+    "Finish with a structured review and clear pack-up routine.",
+  ],
+  medium: [
+    "Use allocated seating or groups for the practical component.",
+    "Break the practical into short stages with check-in points.",
+    "Use visual timers and countdowns for transitions.",
+    "Nominate roles such as equipment manager, recorder and reporter.",
+    "Pause and reset quickly if noise or unsafe movement increases.",
+  ],
+  high: [
+    "Start with a silent do-now and delay equipment access until expectations are restated.",
+    "Deliver one instruction at a time and require eyes-on before each step.",
+    "Use tightly controlled distribution and return of materials.",
+    "Reduce movement through table kits or teacher-led stations where possible.",
+    "Use a clear reset script for unsafe behaviour or off-task escalation.",
+    "End with staged pack-up and dismiss only when stations are safe and tidy.",
+  ],
+};
+
+const inquirySkillsPrompts = [
+  "questioning and predicting",
+  "planning and conducting",
+  "processing and analysing data and information",
+  "evaluating",
+  "communicating",
+];
+
+function getPhase(yearGroup) {
+  return yearGroup === "Year 11" || yearGroup === "Year 12" ? "senior" : "k10";
+}
+
+function getDuration(yearGroup, mode) {
+  if (mode === "Homeschool") return "45–60 minutes";
+  if (["Pre-primary", "Year 1", "Year 2"].includes(yearGroup)) return "40–45 minutes";
+  if (["Year 11", "Year 12"].includes(yearGroup)) return "60 minutes";
+  return "50–55 minutes";
+}
+
+function buildSciencePlan(form) {
+  const chosenPractical = practicalTypes.find((item) => item.name === form.practicalType);
+  const phase = getPhase(form.yearGroup);
+
+  const curriculumNote =
+    phase === "senior"
+      ? "Link this lesson to the relevant Year 11–12 Science syllabus unit content and inquiry skills outcomes in the WA SCSA syllabus."
+      : "Link this lesson to the WA Science curriculum content descriptors and achievement standard for the selected year level.";
+
+  const inquiryFocus = form.includeInquiry
+    ? `This lesson explicitly incorporates Science Inquiry Skills, particularly ${form.inquirySkill}.`
+    : "This lesson focuses primarily on science content understanding, with inquiry embedded more lightly.";
+
+  const behaviourText = form.includeBehaviour
+    ? behaviourStrategies[form.behaviourSupport].map((item, index) => `${index + 1}. ${item}`).join("\n")
+    : "Behaviour management supports not requested.";
+
+  const safetyText = chosenPractical
+    ? [...chosenPractical.safety, "Check school or home safety requirements before beginning the activity."].join(" ")
+    : "Follow normal science safety expectations and supervise all materials appropriately.";
+
+  const homeschoolAdjustment =
+    form.learningMode === "Homeschool"
+      ? "The lesson can be completed with one learner or a small mixed-age group, with discussion, guided observation and simplified equipment substitutions where needed."
+      : "The lesson is structured for a class setting with teacher modelling, guided practice and opportunities for collaborative discussion.";
+
+  return {
+    title: `${form.yearGroup} Science: ${form.topic}`,
+    duration: getDuration(form.yearGroup, form.learningMode),
+    mode: form.learningMode,
+    strandFocus: form.strandFocus,
+    curriculumNote,
+    practicalType: form.practicalType,
+    equipment: chosenPractical ? chosenPractical.equipment : [],
+    learningIntentions: [
+      `Develop understanding of ${form.topic}.`,
+      `Use science skills to explore and explain key ideas related to ${form.topic}.`,
+      `Demonstrate learning through ${form.assessmentType.toLowerCase()} assessment opportunities.`,
+    ],
+    successCriteria: [
+      `I can explain the key science ideas related to ${form.topic}.`,
+      `I can participate safely and purposefully in the ${form.practicalType.toLowerCase()} task.`,
+      `I can record, discuss or present evidence of my learning.`,
+    ],
+    overview: `This ${form.yearGroup} lesson focuses on ${form.topic} through the strand focus of ${form.strandFocus}. Students engage in a ${form.practicalType.toLowerCase()} approach to build science understanding through active learning. ${inquiryFocus}`,
+    sequence: [
+      {
+        heading: "Lesson opening",
+        detail: `Begin with a short retrieval or curiosity hook related to ${form.topic}. Introduce the lesson intention, success criteria and the purpose of the learning. Clarify expectations for participation and safety.`,
+      },
+      {
+        heading: "Explicit teaching",
+        detail: `Teach the core science concepts, vocabulary and misconceptions related to ${form.topic}. Use diagrams, modelling, questioning and worked examples to prepare students for the practical task.`,
+      },
+      {
+        heading: "Science activity",
+        detail: `Students complete a ${form.practicalType.toLowerCase()} task to apply and deepen their understanding. The teacher circulates, questions students, checks understanding and supports accurate scientific thinking and method.`,
+      },
+      {
+        heading: "Review and reflection",
+        detail: `Conclude with discussion, reflection or an exit task in which students explain what they discovered about ${form.topic}, how they know, and what evidence supports their thinking.`,
+      },
+    ],
+    assessment:
+      form.assessmentType === "Formative"
+        ? "Assessment is formative and may include teacher questioning, observation during the practical, discussion, student recording sheets, annotated work, mini-whiteboard responses or an exit ticket."
+        : "Assessment is summative and may include a practical report, labelled diagram, explanation, quiz, presentation or completed investigation product assessed against clear criteria.",
+    differentiation:
+      form.differentiation === "Yes"
+        ? "Differentiation is included through scaffolded instructions, vocabulary support, chunked task steps, visual supports, adjusted complexity, extension questions and flexible grouping or adult guidance."
+        : "A common task is provided for all learners, with support given through clarification, prompting and teacher feedback as needed.",
+    safety: safetyText,
+    behaviour: behaviourText,
+    homeschoolAdjustment,
+    teacherNotes: form.notes || "None provided.",
+  };
+}
+
+export default function WASciencePlannerApp() {
+  const [form, setForm] = useState({
+    yearGroup: "Year 8",
+    topic: "Cells and body systems",
+    strandFocus: "Integrated science lesson",
+    practicalType: "Investigation",
+    assessmentType: "Formative",
+    differentiation: "Yes",
+    includeBehaviour: true,
+    behaviourSupport: "medium",
+    includeInquiry: true,
+    inquirySkill: "planning and conducting",
+    learningMode: "Classroom",
+    notes: "",
+  });
+
+  const plan = useMemo(() => buildSciencePlan(form), [form]);
+
+  const copyPlan = () => {
+    const text = `
+${plan.title}
+
+Duration: ${plan.duration}
+Mode: ${plan.mode}
+Strand focus: ${plan.strandFocus}
+Topic: ${form.topic}
+Practical type: ${plan.practicalType}
+
+Overview:
+${plan.overview}
+
+Learning intentions:
+${plan.learningIntentions.map((item) => `- ${item}`).join("\n")}
+
+Success criteria:
+${plan.successCriteria.map((item) => `- ${item}`).join("\n")}
+
+Curriculum link note:
+${plan.curriculumNote}
+
+Lesson sequence:
+${plan.sequence.map((step) => `${step.heading}: ${step.detail}`).join("\n\n")}
+
+Assessment:
+${plan.assessment}
+
+Differentiation:
+${plan.differentiation}
+
+Safety:
+${plan.safety}
+
+Behaviour management:
+${plan.behaviour}
+
+Equipment:
+${plan.equipment.map((item) => `- ${item}`).join("\n")}
+
+Homeschool/classroom note:
+${plan.homeschoolAdjustment}
+
+Teacher notes:
+${plan.teacherNotes}
+    `.trim();
+    navigator.clipboard.writeText(text);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">WA Science Lesson Planner</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              A science-only prototype for teachers and homeschoolers to generate WA-style lesson plans with practicals, inquiry, safety and behaviour support.
+            </p>
+          </div>
+          <Button onClick={copyPlan} className="rounded-2xl">
+            <Download className="mr-2 h-4 w-4" /> Copy science lesson plan
+          </Button>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[1.02fr_1.28fr]">
+          <Card className="rounded-3xl shadow-sm">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-xl">
+                <FlaskConical className="h-5 w-5" /> Science planner inputs
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Year group</Label>
+                  <Select value={form.yearGroup} onValueChange={(value) => setForm({ ...form, yearGroup: value })}>
+                    <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {yearGroups.map((year) => (
+                        <SelectItem key={year} value={year}>{year}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Learning mode</Label>
+                  <Select value={form.learningMode} onValueChange={(value) => setForm({ ...form, learningMode: value })}>
+                    <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {learningModes.map((mode) => (
+                        <SelectItem key={mode} value={mode}>{mode}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Science topic</Label>
+                <Input
+                  className="rounded-2xl"
+                  value={form.topic}
+                  onChange={(e) => setForm({ ...form, topic: e.target.value })}
+                  placeholder="e.g. adaptations, forces, chemical reactions, cells"
+                />
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Strand focus</Label>
+                  <Select value={form.strandFocus} onValueChange={(value) => setForm({ ...form, strandFocus: value })}>
+                    <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {scienceStrands.map((strand) => (
+                        <SelectItem key={strand} value={strand}>{strand}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Practical type</Label>
+                  <Select value={form.practicalType} onValueChange={(value) => setForm({ ...form, practicalType: value })}>
+                    <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {practicalTypes.map((type) => (
+                        <SelectItem key={type.name} value={type.name}>{type.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Assessment type</Label>
+                  <Select value={form.assessmentType} onValueChange={(value) => setForm({ ...form, assessmentType: value })}>
+                    <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {assessmentTypes.map((type) => (
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Differentiation required?</Label>
+                  <Select value={form.differentiation} onValueChange={(value) => setForm({ ...form, differentiation: value })}>
+                    <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Yes">Yes</SelectItem>
+                      <SelectItem value="No">No</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Behaviour support level</Label>
+                  <Select value={form.behaviourSupport} onValueChange={(value) => setForm({ ...form, behaviourSupport: value })}>
+                    <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Low support</SelectItem>
+                      <SelectItem value="medium">Medium support</SelectItem>
+                      <SelectItem value="high">High support</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Inquiry skill emphasis</Label>
+                  <Select value={form.inquirySkill} onValueChange={(value) => setForm({ ...form, inquirySkill: value })}>
+                    <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {inquirySkillsPrompts.map((skill) => (
+                        <SelectItem key={skill} value={skill}>{skill}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="flex items-center gap-3 rounded-2xl border p-3">
+                  <Checkbox checked={form.includeBehaviour} onCheckedChange={(checked) => setForm({ ...form, includeBehaviour: Boolean(checked) })} />
+                  <div>
+                    <div className="font-medium">Include behaviour supports</div>
+                    <div className="text-sm text-slate-500">Useful for practical science lessons.</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 rounded-2xl border p-3">
+                  <Checkbox checked={form.includeInquiry} onCheckedChange={(checked) => setForm({ ...form, includeInquiry: Boolean(checked) })} />
+                  <div>
+                    <div className="font-medium">Include inquiry focus</div>
+                    <div className="text-sm text-slate-500">Highlights Science Inquiry Skills.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Teacher notes, equipment limits or class needs</Label>
+                <Textarea
+                  className="min-h-[100px] rounded-2xl"
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="e.g. mixed ability Year 8 class, limited microscopes, EAL/D learners, outdoor lesson, one child at home"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-3xl shadow-sm">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-xl">
+                <ClipboardList className="h-5 w-5" /> Generated science lesson
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="plan" className="w-full">
+                <TabsList className="grid w-full grid-cols-4 rounded-2xl">
+                  <TabsTrigger value="plan">Lesson</TabsTrigger>
+                  <TabsTrigger value="curriculum">Curriculum</TabsTrigger>
+                  <TabsTrigger value="safety">Safety</TabsTrigger>
+                  <TabsTrigger value="equipment">Equipment</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="plan" className="mt-4">
+                  <ScrollArea className="h-[640px] rounded-2xl border p-4">
+                    <div className="space-y-5">
+                      <div>
+                        <h2 className="text-2xl font-semibold">{plan.title}</h2>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Badge variant="secondary" className="rounded-xl">{plan.duration}</Badge>
+                          <Badge variant="secondary" className="rounded-xl">{plan.mode}</Badge>
+                          <Badge variant="secondary" className="rounded-xl">{plan.strandFocus}</Badge>
+                        </div>
+                      </div>
+
+                      <section className="rounded-2xl border p-4">
+                        <h3 className="mb-2 text-lg font-semibold">Lesson overview</h3>
+                        <p className="text-sm text-slate-700">{plan.overview}</p>
+                      </section>
+
+                      <section>
+                        <h3 className="mb-2 text-lg font-semibold">Learning intentions</h3>
+                        <ul className="space-y-2 text-sm text-slate-700">
+                          {plan.learningIntentions.map((item) => (
+                            <li key={item} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4" /><span>{item}</span></li>
+                          ))}
+                        </ul>
+                      </section>
+
+                      <section>
+                        <h3 className="mb-2 text-lg font-semibold">Success criteria</h3>
+                        <ul className="space-y-2 text-sm text-slate-700">
+                          {plan.successCriteria.map((item) => (
+                            <li key={item} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4" /><span>{item}</span></li>
+                          ))}
+                        </ul>
+                      </section>
+
+                      <section>
+                        <h3 className="mb-2 text-lg font-semibold">Lesson sequence</h3>
+                        <div className="space-y-3">
+                          {plan.sequence.map((step) => (
+                            <div key={step.heading} className="rounded-2xl border p-4">
+                              <div className="font-medium">{step.heading}</div>
+                              <p className="mt-1 text-sm text-slate-700">{step.detail}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+
+                      <section className="rounded-2xl border p-4">
+                        <h3 className="mb-2 text-lg font-semibold">Assessment</h3>
+                        <p className="text-sm text-slate-700">{plan.assessment}</p>
+                      </section>
+
+                      <section className="rounded-2xl border p-4">
+                        <h3 className="mb-2 text-lg font-semibold">Differentiation</h3>
+                        <p className="text-sm text-slate-700">{plan.differentiation}</p>
+                      </section>
+
+                      <section className="rounded-2xl border p-4">
+                        <h3 className="mb-2 text-lg font-semibold">Behaviour management</h3>
+                        <pre className="whitespace-pre-wrap text-sm font-sans text-slate-700">{plan.behaviour}</pre>
+                      </section>
+                    </div>
+                  </ScrollArea>
+                </TabsContent>
+
+                <TabsContent value="curriculum" className="mt-4">
+                  <div className="space-y-4 rounded-2xl border p-4">
+                    <div className="flex items-center gap-2 text-lg font-semibold">
+                      <Microscope className="h-5 w-5" /> WA Science curriculum focus
+                    </div>
+                    <p className="text-sm text-slate-700">{plan.curriculumNote}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge className="rounded-xl">Science Understanding</Badge>
+                      <Badge className="rounded-xl">Science Inquiry Skills</Badge>
+                      <Badge className="rounded-xl">Science as a Human Endeavour</Badge>
+                    </div>
+                    <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
+                      This science-only prototype is structured around WA Science planning. It can be extended next to include exact SCSA year-level descriptors, senior syllabus links, practical write-up prompts and assessment rubrics.
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="safety" className="mt-4">
+                  <div className="space-y-4 rounded-2xl border p-4">
+                    <div className="flex items-center gap-2 text-lg font-semibold">
+                      <ShieldCheck className="h-5 w-5" /> Safety and practical notes
+                    </div>
+                    <p className="text-sm text-slate-700">{plan.safety}</p>
+                    <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">
+                      <strong>Setting note:</strong> {plan.homeschoolAdjustment}
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="equipment" className="mt-4">
+                  <div className="space-y-4 rounded-2xl border p-4">
+                    <h3 className="text-lg font-semibold">Equipment list</h3>
+                    <ul className="space-y-2 text-sm text-slate-700">
+                      {plan.equipment.map((item) => (
+                        <li key={item} className="rounded-xl border px-3 py-2">{item}</li>
+                      ))}
+                    </ul>
+                    <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">
+                      <strong>Teacher notes:</strong> {plan.teacherNotes}
+                    </div>
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
